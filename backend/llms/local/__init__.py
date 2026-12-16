@@ -25,7 +25,7 @@ def classify_with_local(text, *, categories, model=DEFAULT_LOCAL_MODEL, timeout=
     instruction += "ORDER includes checking where an existing order is, its status and tracking; DELIVERY covers general delivery methods and timeframes."
     payload = {'model': model, 'messages': [
         {'role': 'system', 'content': instruction},
-        {'role': 'user', 'content': json.dumps({'ticket': text})}], 'stream': False, 'max_tokens': 256}
+        {'role': 'user', 'content': json.dumps({'ticket': text})}], 'stream': False, 'temperature': 0, 'max_tokens': 256}
     observation = None
     ident = uuid4().hex
     try:
