@@ -200,3 +200,106 @@ Store only allowlisted configuration, never API keys, ticket text, or credential
 5. Integration tests, then controlled cutover.
 
 **Status:** design only; no background job implementation or migration has been performed.
+
+---
+
+## Dashboard selection, rate limits and batching
+
+Moved out of the main README.
+
+### Evaluation selection
+
+Choose the test and dataset, then the prompt version and classification method:
+
+- Smoke: 45 tickets sampled from validation.csv.
+- Prompt validation: 180 tickets sampled from validation.csv.
+- Final acceptance: all 1,800 held-out tickets from test.csv.
+
+The sidebar shows the source filename and actual ticket count before execution.
+Each test can use V1, V2 or V3 with Gemini or OpenAI. Empty prompts show a reminder,
+disable execution and display no results. Local rules skip prompt selection.
+Test selection keeps the established dataset sizes and result filenames, so existing
+results remain available without mixing test datasets. Changing controls does not run
+an evaluation; only the run button starts it.
+
+
+### Evaluation rate-limit handling
+
+The application and evaluations share the same provider retry helper (at most two
+retries). App requests retain their short request-timeout budget. Evaluations use
+`EVALUATION_RETRY_BUDGET_SECONDS=120` as the total per-ticket budget, while each
+network attempt still uses `LLM_TIMEOUT_SECONDS`. Evaluations wait six seconds
+between cloud tickets by default (`EVALUATION_REQUEST_INTERVAL_SECONDS=6`). These
+evaluation settings can be set in the process environment or private backend .env.
+Rules are not delayed. Provider Retry-After instructions are respected when they
+fit the budget; exhausted quotas still fail immediately. Failures remain explicit
+in each result's error field, never replaced with local-rule predictions. Pacing
+is per evaluation process, not an account-wide quota guarantee. Avoid concurrent
+runs using the same provider key. Existing result files are not changed by this.
+
+
+### Evaluation batching
+
+Dashboard and CLI now send cloud evaluation tickets in batches. The dashboard
+checkbox switches between batch runs/results and the existing single-ticket runs.
+The application API continues to classify one ticket per request.
+
+Shared settings: `backend/evaluation/config.py`, with separate Gemini and OpenAI model
+profiles. No fixed ticket-count cap by default; a conservative 16,000 input
+budget, 128 output tokens per ticket plus envelope overhead, and a context reserve.
+Packing uses UTF-8 bytes plus overhead as a conservative sizing estimate, **not an
+exact token count**. It does not attempt to fill the model's entire context window.
+Unknown models require an explicit profile. Provider rate limits depend on the
+account and are separate from context limits; batching does not remove quotas.
+
+Only ticket text and generated IDs are sent; expected labels remain local.
+Responses are matched by ID, and missing/duplicate/invalid or truncated responses
+mark the entire affected batch as failed. No silent baseline fallback occurs.
+Oversized tickets fail preflight before requests. Six-second pacing and the
+existing retry budget apply between batches rather than between tickets.
+
+Batch CSV names end in `_batch_v1.csv`; existing single-ticket result files remain
+intact. Repeating the same batch/provider/prompt/test combination overwrites its
+batch file. Batch context can affect predictions, so compare results separately.
+V2/V3 remain blocked until prompts exist. Live smoke verification used three requests per provider: OpenAI completed all
+45 tickets; Gemini was rate-limited. Generated results are not committed.
+
+Model-limit sources: [OpenAI GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
+and [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite).
+
+The batch dashboard reports processed-ticket percentage, planned batches, actual
+HTTP attempts (including retries), and failed-ticket count. 100% processed does
+not mean 100% correct or successful. The latest run summary persists in the
+browser session; it is separate from Accuracy and Macro-F1.
+
+Evaluation retry timing is centralized in backend/evaluation/config.py: the default total
+retry budget is now 300 seconds per request/batch, with six seconds between
+requests/batches. Environment overrides still take precedence. Interactive app
+timeouts are unchanged. Provider-directed waits are honored within that budget;
+longer waits report their duration and budget. This does not increase provider
+quotas and still permits at most two retries.
+
+
+Provider observations: Gemini model metadata is queried once per evaluation and
+can reduce the configured input/output ceilings. If unavailable, the UI explicitly
+labels the configured fallback. OpenAI's model metadata did not expose context
+limits in our probe, so its documented profile remains necessary. Successful and
+failed generation responses supply rate-limit headers when available; the next
+batch waits for an advertised request/token reset if remaining capacity is too
+small. Waits exceeding the evaluation budget are reported without sending that
+batch. Headers are snapshots, not reservations, and concurrent clients can consume
+the same quota. Missing headers are treated as unknown, never unlimited.
+
+Batch count is now determined by text size and output reserve, without a fixed
+20-ticket ceiling. UTF-8 sizing remains conservative and is not exact token
+counting; Gemini countTokens is supported but not invoked by this implementation.
+Metadata requests are counted separately from generation requests and retries.
+Only metadata lookups were made while verifying this update, not new model runs.
+
+Batch generation has a separate 60-second network timeout (override with
+EVALUATION_BATCH_TIMEOUT_SECONDS); the normal app timeout stays unchanged.
+Connection, timeout and invalid-response failures are reported separately.
+Runs with only failed requests show unavailable quality metrics rather than
+zero Accuracy/F1, and remain inspectable in the error table. Existing CSVs are
+not changed. Provider quotas still apply and cannot be increased by this code.
+

@@ -181,7 +181,8 @@ Or start them manually, each in its own terminal:
 | Shoply frontend | `cd frontend && python3 -m http.server 8000` | `127.0.0.1:8000` |
 | Streamlit dashboards | `python -m streamlit run backend/ui/app.py` | `127.0.0.1:8501` |
 
-The frontend serves both the customer chat and the support dashboard. The
+The frontend serves both the customer chat and the support dashboard — see
+[frontend notes](backend/docs/frontend.md) for the deployed setup. The
 backend accepts frontend ports 8000, 5173 and 8015 by default; override with
 `FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`. The Streamlit app has
 three pages: Evaluation, Observation and LLM Configuration.
@@ -205,6 +206,9 @@ Base URL `http://127.0.0.1:8001`.
 | `GET` | `/cases` | All saved tickets, newest first; an empty database returns `[]` |
 | `GET` | `/case/<ticket_id>` | One saved ticket |
 | `POST` | `/review` | Records a human decision; writes review feedback to CSV and the ticket to SQLite |
+
+Case timestamps, the database migration and the `GET /cases` filters are
+described in [case storage](backend/docs/api-cases.md).
 
 ---
 
@@ -329,217 +333,75 @@ the [test documentation](docs/tests.md) for details.
 
 ---
 
-## Shoply frontend
+## Observability & Monitoring
 
-Main serves its frontend from `frontend/` and routes live requests through
-`/api`. Local previews can set `apiBaseUrl` in their runtime configuration.
-The Human Review correction menu sends the exact nine Bitext labels.
+A dedicated Streamlit dashboard provides visibility into the performance and
+operating costs of the AI system.
 
-**AI Operations** next to **Reload** opens the evaluation dashboard in a new tab.
-On `localhost` or `127.0.0.1`, it automatically uses `http://127.0.0.1:8501`;
-on the deployed site, it uses the same site’s `/evaluation/` route. No config
-edit is needed when switching between those environments. Start the local
-evaluation service separately with `python -m streamlit run evaluation/dashboard.py`.
-Optional `evaluationUrl` runtime configuration overrides the default for custom
-setups; an empty string hides the link.
+- **Performance monitoring:** request volume, errors and per-request response times.
+- **Cost tracking:** estimated API costs based on measured token usage and
+  model-specific pricing.
+- **Request tracing:** provider, model, input, output and run ID.
+- **LLM configuration:** model settings, request limits and load projections.
 
-## Downloaded development starter
+All observation data is stored locally and excluded from version control.
 
-When using the shared backend during frontend development, keep the downloaded
-`developer_client.py` in the project root. Git ignores that local file; do not
-force-add it or commit access tokens. Follow the team setup guide for the local
-connection workflow. Updating this ignore rule does not change the backend or
-deploy the frontend.
+![Observation dashboard listing live classification requests in a table with timestamp, duration, model name and estimated cost per request, one row expanded to show its run ID and cost breakdown](docs/images/observability-dashboard.png)
 
-## Use the deployed backend while developing the frontend
+*Live request monitoring with model information, response times and estimated
+API costs.*
 
-Use the ticket system's **Project Links → Set up local testing** guide.
-Download the latest `developer_client.py` into your frontend checkout's root
-and create your own one-hour access token. With the updated frontend runtime
-configuration in place, run:
+---
 
-```sh
-python3 developer_client.py --frontend public --port 8015
-```
+## Tech Stack
 
-For a checkout whose website folder is named `frontend`, use `--frontend frontend`.
-Paste the token at the hidden prompt, then open the printed local URL. The
-starter supplies the API address automatically through `runtime-config.js`;
-there is no manual edit to `app.js`. This requires a frontend checkout that includes `runtime-config.js`;
-update your frontend branch before using this workflow.
+| Layer | Technology |
+|---|---|
+| Backend API | Python 3.12, Flask |
+| Classification | Gemini 3.5 Flash-Lite, GPT-4.1, Qwen3-4B via Apple MLX |
+| Storage | SQLite |
+| Frontend | HTML, CSS and JavaScript — no framework |
+| Dashboards | Streamlit, Altair, Plotly |
+| Data and evaluation | pandas, NumPy |
+| Tests | unittest |
 
-The usual startup remains unchanged. This separate testing command connects
-the local frontend to the deployed backend; you do not start a local backend.
-API keys stay on the server and the token stays in the starter process. Requests
-use shared live cases, including review changes. Use fictional messages.
-Stop with Control-C. If the token expires, create another and restart.
-If the port is busy, choose another with `--port`; the API address follows it.
-Do not commit the downloaded starter or access tokens.
+---
 
-## Case timestamps, database metadata and filters
-
-The development backend adds `created_at`, `updated_at`, `category`, `status`
-and `confidence` columns to the existing SQLite `cases` table. On startup,
-the migration runs transactionally and can be repeated. Existing JSON payloads
-and ticket IDs are preserved; category/status/confidence are extracted from them.
-Invalid legacy JSON aborts and rolls back the migration rather than deleting data.
-Before deploying this migration, take a consistent SQLite backup. No deployment
-or production migration is performed by this source change.
-
-New cases receive UTC ISO-8601 timestamps. Reviews preserve `created_at`, update
-`updated_at` and synchronize category/status columns with the JSON payload.
-Legacy cases have unknown timestamps (`null` in API responses); reviewing one
-sets only its update time. Historical creation dates are never invented.
-
-`GET /cases` still returns a JSON array, now ordered by creation time descending.
-Legacy cases with unknown dates come last, ordered by their existing row IDs.
-Equal creation times use row IDs as a stable tie-breaker. Review updates no longer
-replace database rows or reorder them by creation time.
-
-Optional exact-match filters can be combined:
+## Core Project Structure
 
 ```text
-GET /cases?status=reviewed&category=CONTACT
+backend/
+  api/            Flask routes
+  core/           categories, validation, classification rules
+  llms/           provider adapters, prompts, retry, local MLX runtime
+  services/       classification with the model priority chain
+  storage/        SQLite case store
+  evaluation/     evaluation pipeline and the IHK figure
+  observation/    request recording and the price list
+  ui/             Streamlit pages
+  data/           download, preprocessing, split preparation
+  docs/           technical documentation
+  tests/          automated unit tests
+frontend/         Shoply: customer chat and support dashboard
+docs/             benchmarks, optional setup, test notes, images
+results/          evaluation CSVs (published) and runtime data (private)
+LICENSES/         dataset licence
+start.sh          starts all three services
 ```
 
-Statuses are `classified`, `human_review` or `reviewed`. Categories match exactly;
-unmatched categories return an empty list. Empty categories, repeated parameters
-and unsupported parameters return 400. Filters use SQL parameters; category,
-status and creation time have indexes. Detail, list and classify responses expose
-both timestamps. The review response keeps its existing contract; reload the case
-to obtain its updated timestamps.
+See [backend layout](backend/docs/backend-layout.md) for the module-level
+detail.
 
-These filters are implemented in the development API only. The deployed gateway
-and downloaded local-testing proxy currently reject query parameters and have not
-been changed. No frontend controls or production changes are included here.
+---
 
+## Roadmap
 
-### Evaluation selection
-
-Choose the test and dataset, then the prompt version and classification method:
-
-- Smoke: 45 tickets sampled from validation.csv.
-- Prompt validation: 180 tickets sampled from validation.csv.
-- Final acceptance: all 1,800 held-out tickets from test.csv.
-
-The sidebar shows the source filename and actual ticket count before execution.
-Each test can use V1, V2 or V3 with Gemini or OpenAI. Empty prompts show a reminder,
-disable execution and display no results. Local rules skip prompt selection.
-Test selection keeps the established dataset sizes and result filenames, so existing
-results remain available without mixing test datasets. Changing controls does not run
-an evaluation; only the run button starts it.
-
-
-### Evaluation rate-limit handling
-
-The application and evaluations share the same provider retry helper (at most two
-retries). App requests retain their short request-timeout budget. Evaluations use
-`EVALUATION_RETRY_BUDGET_SECONDS=120` as the total per-ticket budget, while each
-network attempt still uses `LLM_TIMEOUT_SECONDS`. Evaluations wait six seconds
-between cloud tickets by default (`EVALUATION_REQUEST_INTERVAL_SECONDS=6`). These
-evaluation settings can be set in the process environment or private backend .env.
-Rules are not delayed. Provider Retry-After instructions are respected when they
-fit the budget; exhausted quotas still fail immediately. Failures remain explicit
-in each result's error field, never replaced with local-rule predictions. Pacing
-is per evaluation process, not an account-wide quota guarantee. Avoid concurrent
-runs using the same provider key. Existing result files are not changed by this.
-
-
-### Evaluation batching
-
-Dashboard and CLI now send cloud evaluation tickets in batches. The dashboard
-checkbox switches between batch runs/results and the existing single-ticket runs.
-The application API continues to classify one ticket per request.
-
-Shared settings: `backend/evaluation/config.py`, with separate Gemini and OpenAI model
-profiles. No fixed ticket-count cap by default; a conservative 16,000 input
-budget, 128 output tokens per ticket plus envelope overhead, and a context reserve.
-Packing uses UTF-8 bytes plus overhead as a conservative sizing estimate, **not an
-exact token count**. It does not attempt to fill the model's entire context window.
-Unknown models require an explicit profile. Provider rate limits depend on the
-account and are separate from context limits; batching does not remove quotas.
-
-Only ticket text and generated IDs are sent; expected labels remain local.
-Responses are matched by ID, and missing/duplicate/invalid or truncated responses
-mark the entire affected batch as failed. No silent baseline fallback occurs.
-Oversized tickets fail preflight before requests. Six-second pacing and the
-existing retry budget apply between batches rather than between tickets.
-
-Batch CSV names end in `_batch_v1.csv`; existing single-ticket result files remain
-intact. Repeating the same batch/provider/prompt/test combination overwrites its
-batch file. Batch context can affect predictions, so compare results separately.
-V2/V3 remain blocked until prompts exist. Live smoke verification used three requests per provider: OpenAI completed all
-45 tickets; Gemini was rate-limited. Generated results are not committed.
-
-Model-limit sources: [OpenAI GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
-and [Gemini 3.1 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite).
-
-The batch dashboard reports processed-ticket percentage, planned batches, actual
-HTTP attempts (including retries), and failed-ticket count. 100% processed does
-not mean 100% correct or successful. The latest run summary persists in the
-browser session; it is separate from Accuracy and Macro-F1.
-
-Evaluation retry timing is centralized in backend/evaluation/config.py: the default total
-retry budget is now 300 seconds per request/batch, with six seconds between
-requests/batches. Environment overrides still take precedence. Interactive app
-timeouts are unchanged. Provider-directed waits are honored within that budget;
-longer waits report their duration and budget. This does not increase provider
-quotas and still permits at most two retries.
-
-
-Provider observations: Gemini model metadata is queried once per evaluation and
-can reduce the configured input/output ceilings. If unavailable, the UI explicitly
-labels the configured fallback. OpenAI's model metadata did not expose context
-limits in our probe, so its documented profile remains necessary. Successful and
-failed generation responses supply rate-limit headers when available; the next
-batch waits for an advertised request/token reset if remaining capacity is too
-small. Waits exceeding the evaluation budget are reported without sending that
-batch. Headers are snapshots, not reservations, and concurrent clients can consume
-the same quota. Missing headers are treated as unknown, never unlimited.
-
-Batch count is now determined by text size and output reserve, without a fixed
-20-ticket ceiling. UTF-8 sizing remains conservative and is not exact token
-counting; Gemini countTokens is supported but not invoked by this implementation.
-Metadata requests are counted separately from generation requests and retries.
-Only metadata lookups were made while verifying this update, not new model runs.
-
-Batch generation has a separate 60-second network timeout (override with
-EVALUATION_BATCH_TIMEOUT_SECONDS); the normal app timeout stays unchanged.
-Connection, timeout and invalid-response failures are reported separately.
-Runs with only failed requests show unavailable quality metrics rather than
-zero Accuracy/F1, and remain inspectable in the error table. Existing CSVs are
-not changed. Provider quotas still apply and cannot be increased by this code.
-
-## LLM module layout
-
-`backend/llms/` contains `gemini.py`, `openai.py`, shared `prompts.py` and
-`retry.py`. Both the API and evaluation import these modules. The keyword
-baseline remains in `backend/keyword_classifier.py`.
-
-## Backend workspace
-
-Backend owns `requirements.txt`, `tests/`, `evaluation/`, `docs/`, and
-`.streamlit/`. Data and generated results remain at the repository root.
-From the repository root, install with `python -m pip install -r backend/requirements.txt`
-and test with `python -m unittest discover -s backend/tests -v`.
-Start the dashboard with `cd backend` then
-`python -m streamlit run evaluation/dashboard.py` so Streamlit loads the backend
-configuration. The dashboard locates the repository and data independently of the working directory.
-
-## Development workflow
-
-Develop and test backend changes on a working branch, keep this root README
-up to date, and open a pull request for review. This is the shared setup and
-operation guide for the backend; detailed topic documentation lives in
-`backend/docs/`. The API and evaluation dashboard run as separate services.
-
-## Data modules
-
-`backend/data/` groups download, CSV loading, preprocessing and setup orchestration.
-The loader reads raw or processed CSV files and returns `ticket_id`, `text`, and
-`label`; it does not download data. Runtime datasets remain under root `data/`.
-
-Ticket review and storage live in `backend/tickets/`. Manual checks live in
-`backend/scripts/`. The API-key environment reader lives in `backend/llms/config.py`;
-keys themselves are never stored in source. `backend/app.py` remains the API entry
-point, and `backend/keyword_classifier.py` contains the keyword baseline and category definitions.
+- **Confidence calibration:** validate model confidence against actual
+  classification accuracy and improve human review decisions.
+- **RAG-powered customer support:** extend ticket classification with
+  knowledge-based automated responses.
+- **Business analytics:** identify recurring customer issues and category
+  trends.
+- **Extended benchmarking:** evaluate latency, scalability and operating costs
+  with larger test samples.
+- **Deployment optimization:** serve the frontend and API from a single origin.
