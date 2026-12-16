@@ -1,8 +1,7 @@
 # GenAI Ticket Classifier for E-Commerce
 
 An AI-powered process automation prototype that classifies customer support
-tickets into nine categories, reducing manual effort and turning unstructured
-messages into structured business insights.
+tickets into nine categories, reducing manual effort and turning unstructured messages into structured data for business insights.
 
 The system combines cloud-based and local LLMs, confidence-based human review,
 an automated evaluation pipeline, and observability dashboards to compare
@@ -10,19 +9,10 @@ classification quality, response time, and operating cost.
 
 **Project highlights:**
 
-- **99.78 % accuracy** and **99.78 % macro-F1** on the 1,800-ticket acceptance
-  test set — Gemini 3.5 Flash-Lite, prompt version V3
-- Three LLMs compared across quality, response time and cost: one cloud model
-  each from Google and OpenAI, plus a locally hosted model
-- **Estimated annual API cost of about $7** for 36,000 classifications with
-  Gemini 3.5 Flash-Lite, based on measured token usage (536 input and 15 output
-  tokens per ticket) and published list prices; the local model incurs no API
-  cost. API cost only — infrastructure, review effort and maintenance are not
-  included.
-- **Around 300 hours of manual ticket classification per year** addressed,
-  assuming 3,000 tickets per month at 30 seconds per classification. This covers
-  the classification step alone, not answering or resolving the ticket, and not
-  the remaining human review.
+- **99.78 % classification accuracy** on 1,800 independent test tickets using Gemini 3.5 Flash-Lite.
+- **Three LLMs benchmarked** across classification quality, latency and operating costs.
+- **Estimated €12 in annual API costs** for 36,000 ticket classifications using Gemini.
+- **300 hours of potential annual time savings** in manual ticket classification, equivalent to 7.5 working weeks.
 
 ![Shoply prototype with the customer chat on the left and the support dashboard with classified tickets and the human review queue on the right](docs/images/ticket-classifier-dashboard.png)
 
@@ -52,8 +42,7 @@ and certified.
 - Frontend development
 - Evaluation pipeline and Streamlit dashboard
 
-The original team repository is
-[Kenan999/AI-Ticket-Classifier](https://github.com/Kenan999/AI-Ticket-Classifier).
+The original team repository is [Kenan999/AI-Ticket-Classifier](https://github.com/Kenan999/AI-Ticket-Classifier).
 This repository is an independent copy — not a fork — and is maintained
 separately from the team's work.
 
@@ -124,45 +113,112 @@ probability of correctness.
 
 ---
 
-## Dataset preparation
+## Models Compared
 
-After installing `backend/requirements.txt`, run `python backend/data/prepare_data.py` once
-at setup/deployment. It downloads and SHA-256-verifies the pinned Bitext CSV,
-then prepares `data/processed/train.csv`, `validation.csv`, and `test.csv`.
-Repeated runs verify the source and skip unchanged processed outputs. Run this
-as a deployment step, **not** on each API request. `data/` stays outside Git.
+| | Gemini 3.5 Flash-Lite | GPT-4.1 | Qwen3-4B Instruct |
+|---|---|---|---|
+| Deployment | Google cloud API | OpenAI cloud API | local (MLX, Apple Silicon) |
+| **Accuracy** | **99.78 %** | 95.61 % | 94.33 % |
+| **Macro-F1** | **0.9978** | 0.9543 | 0.9434 |
+| Latency, single request | **0.59 s** | 1.62 s | 6.42 s |
+| Success at 3 parallel requests | **3 / 3** | 3 / 3 | 2 / 3 |
+| Est. cost per month, 3,000 tickets | **€0.98** API | €5.14 API | €10.40 local |
 
-Preparation excludes CANCEL and SUBSCRIPTION, removes template placeholders,
-then deduplicates messages before splitting. The result contains nine dataset
-labels: 18,291 training messages, 1,800 validation messages and 1,800 test
-messages (200 per label in each evaluation split). Baseline, Gemini, and
-OpenAI all use the same nine dataset labels. See
-[dataset preparation details](backend/docs/dataset_comparison.md).
+- Accuracy and macro-F1 come from the 1,800-ticket acceptance test with prompt
+  version V3.
+- Latency, parallel success and cost come from a separate load test with six
+  single-ticket requests per model — preliminary results based on a limited sample size.
+- The local model has no API bill, but its €10.40 is €0.40 of electricity plus
+  a €10 share of the hardware. All cost figures are estimates.
+- Model IDs, the cost derivation and a cross-check against recorded live
+  requests are in [docs/benchmarks.md](docs/benchmarks.md).
 
-## Local setup
+### Takeaway
+
+Gemini 3.5 Flash-Lite offers the best overall balance of accuracy, latency and estimated operating costs, making it the default model.
+
+Qwen3-4B provides a privacy-focused local alternative without external API costs, at the expense of higher latency, lower accuracy and hardware costs.
+
+---
+
+## Getting started
+
+Requires Python 3.11 or newer. The optional local model additionally requires
+Apple Silicon.
+
+**1 — Install**
 
 ```bash
+git clone https://github.com/kristina-krauberger/genai-ticket-classifier.git
+cd genai-ticket-classifier
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -r backend/requirements.txt
 ```
 
-`.venv/` stays outside Git. Activate it in every new terminal before running
-any of the commands below.
+**2 — Add API keys**
 
-## Local API and tests
+```bash
+cp backend/.env.example backend/.env
+```
 
-Install dependencies with `python -m pip install -r backend/requirements.txt` and start
-`python backend/app.py` (defaults to `127.0.0.1:8001`).
+Fill in `GEMINI_API_KEY`, `OPENAI_API_KEY`, or both. An empty key leaves that
+provider disconnected. `backend/.env` is Git-ignored — never commit it.
 
-- `GET /health`: health check.
-- `GET /providers`: list provider IDs, display labels, configuration status and the default provider; never returns keys or calls a cloud API.
-- `POST /classify`: accepts JSON `{"text":"...","provider":"openai"}`, classifies and stores a ticket. `provider` is optional: `baseline`, `openai` or `gemini`.
-- `GET /cases`: lists all saved tickets, newest first, with their current
-  category, confidence, status and review fields. Empty database returns `[]`.
-- `GET /case/<ticket_id>`: retrieves a saved ticket.
-- `POST /review`: approves or corrects a ticket with an explicit human decision;
-  writes review feedback to CSV and the updated ticket to SQLite.
+**3 — Prepare the dataset**
+
+```bash
+python backend/data/prepare_data.py
+```
+
+A one-time setup step, not something the API does per request. Downloads and
+SHA-256-verifies the pinned Bitext CSV and writes `data/processed/`. Repeated
+runs verify the source and skip unchanged output. `data/` stays outside Git.
+
+**4 — Start the services**
+
+Each in its own terminal, with the virtual environment activated:
+
+| Service | Command | URL |
+|---|---|---|
+| Backend API | `python backend/app.py` | `127.0.0.1:8001` |
+| Shoply frontend | `cd frontend && python3 -m http.server 8000` | `127.0.0.1:8000` |
+| Streamlit dashboards | `python -m streamlit run backend/ui/app.py` | `127.0.0.1:8501` |
+
+The frontend is static, so any web server will do — but the backend only
+accepts ports 8000, 5173 and 8015 by default. Change that with
+`FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`.
+
+**Optional — run the local model**
+
+```bash
+python -m pip install mlx-lm
+python -m backend.llms.local.runtime        # 127.0.0.1:18642
+```
+
+Apple Silicon only, and deliberately not in `backend/requirements.txt`. Without
+it the cloud providers handle everything.
+
+### The dataset
+
+Preparation excludes CANCEL and SUBSCRIPTION, removes template placeholders and
+deduplicates messages before splitting. Nine labels remain: 18,291 training,
+1,800 validation and 1,800 test messages, 200 per label in each evaluation
+split. All providers use the same nine labels. See
+[dataset preparation details](backend/docs/dataset_comparison.md).
+
+### API endpoints
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/health` | Health check |
+| `GET` | `/providers` | Provider IDs, labels, configuration status and the default; never returns keys |
+| `POST` | `/classify` | `{"text": "..."}` plus optional `"provider"` — `gemini`, `openai` or `local`; classifies and stores the ticket |
+| `GET` | `/cases` | All saved tickets, newest first; an empty database returns `[]` |
+| `GET` | `/case/<ticket_id>` | One saved ticket |
+| `POST` | `/review` | Records a human decision; writes review feedback to CSV and the ticket to SQLite |
+
+---
 
 ## Evaluation
 
@@ -214,6 +270,33 @@ mixed result would not be measurable.
 Generate new results after switching to the nine-label classifier so
 comparisons use the same taxonomy. See [evaluation details](backend/docs/evaluation.md)
 for the method and metrics.
+
+### Prompt versions
+
+Each model was measured against three prompt versions on the 180-ticket
+validation set. Accuracy:
+
+| | V1 | V2 | V3 |
+|---|---|---|---|
+| Gemini 3.5 Flash-Lite | 94.44 % | 99.44 % | 99.44 % |
+| GPT-4.1 | 88.33 % | 99.44 % | 98.89 % |
+| Qwen3-4B | 82.78 % | 90.56 % | 88.89 % |
+
+- **V1** states the task, the nine labels and the JSON output format, with the
+  shared category descriptions.
+- **V2** keeps the same instruction text but replaces the category descriptions
+  with definitions written against the wording of the dataset.
+- **V3** restructures the instructions into sections — labels, rules, output,
+  confidence — and defines explicit confidence bands. It uses the same category
+  definitions as V2.
+
+**V2 delivers the largest improvement for all three models**, between 5 and 11
+percentage points. The gain comes entirely from the sharper label definitions,
+since V1 and V2 share the same instruction text.
+
+V3 introduces a more structured prompt and an explicit confidence scale, but
+does not improve validation accuracy over V2. It was still chosen for the
+acceptance test because the confidence bands match the human review threshold.
 
 ## Tests
 
