@@ -14,7 +14,11 @@
   const statusList = byId('staff-api-status-list');
   const summary = byId('staff-api-status-summary');
   const checked = byId('staff-api-checked');
-  const api = window.APP_CONFIG.apiBaseUrl;
+  // Same resolution as app.js: an override wins, otherwise the local
+  // default on loopback and the site's own gateway when deployed.
+  const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const api = window.APP_CONFIG?.apiBaseUrl ||
+    (localHost ? 'http://127.0.0.1:8001' : '/api');
   const logos = {openai:'openai.svg',gemini:'gemini.svg',
     'local:qwen3':'qwen.svg','local:gemma3':'gemma.svg',
     'local:phi4mini':'phi.svg','local:llama32':'llama.svg'};

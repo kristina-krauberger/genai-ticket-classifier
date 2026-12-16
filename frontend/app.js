@@ -139,6 +139,8 @@ function toTicket(result) {
     reviewReason: result.review_reason ?? null,
     modelVersion: typeof result.model_version === "string" ? result.model_version : null,
     customerReply: result.customer_reply, // may be null when no model produced a suggestion
+    createdAt: result.created_at ?? null,
+    updatedAt: result.updated_at ?? result.created_at ?? null,
   };
 }
 
@@ -148,7 +150,11 @@ async function loadTickets() {
   const cases = await apiRequest("/cases");
   const tickets = cases.map(toTicket);
   state.review = tickets.filter((ticket) => ticket.status === STATUS_HUMAN_REVIEW);
-  state.classified = tickets.filter((ticket) => ticket.status !== STATUS_HUMAN_REVIEW);
+  // The waiting list keeps the arrival order, so nothing is overlooked.
+  // The handled list shows the most recently reviewed ticket first.
+  state.classified = tickets
+    .filter((ticket) => ticket.status !== STATUS_HUMAN_REVIEW)
+    .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
 }
 
 // POST /review: a human confirms ("approve") or changes ("correct") the category.

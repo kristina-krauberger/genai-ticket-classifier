@@ -1,2 +1,3 @@
-// Independent classification services for V1
-window.APP_CONFIG = Object.freeze({apiBaseUrl:'http://127.0.0.1:8041',evaluationUrl:'http://127.0.0.1:8525'});
+// Optional overrides for nonstandard setups; defaults work locally and on the server.
+// Local defaults in app.js: API http://127.0.0.1:8001, evaluation http://127.0.0.1:8501.
+window.APP_CONFIG = Object.freeze({});

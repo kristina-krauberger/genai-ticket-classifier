@@ -8,7 +8,11 @@
   const button = document.getElementById('send');
   const status = document.getElementById('send-status');
   const scroll = document.getElementById('scroll');
-  const api = window.APP_CONFIG.apiBaseUrl;
+  // Same resolution as app.js: an override wins, otherwise the local
+  // default on loopback and the site's own gateway when deployed.
+  const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const api = window.APP_CONFIG?.apiBaseUrl ||
+    (localHost ? 'http://127.0.0.1:8001' : '/api');
 
 
   // Keep the input naturally sized without a draggable resize control or visible scrollbars.
