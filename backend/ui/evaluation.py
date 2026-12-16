@@ -68,6 +68,8 @@ COLOR_MACRO_F1 = "#eb6834"
 TARGET_ACCURACY = 0.90
 TARGET_MACRO_F1 = 0.85
 
+from backend.evaluation.ihk_figure import render_ihk_figure
+
 # Die Tabelle zeigt nur gemessene Kennzahlen. Versionierte Methoden
 # werden aus derselben Liste wie die Auswahl in der Seitenleiste erzeugt.
 VERSIONS = [
@@ -120,41 +122,14 @@ def configured_versions():
 
 
 def comparison_versions():
-    """All registered LLMs for the existing V1/V2/V3 tables only.
+    """The configured LLMs for the existing V1/V2/V3 tables only.
 
-    Active-model selection in the sidebar deliberately remains unchanged.
+    The evaluation of this repository compares three models over three
+    prompt versions. Models that were registered but never measured here
+    would add empty rows, so the tables follow the active selection.
+    Active-model selection in the sidebar remains unchanged.
     """
-    from backend.llm_usage_comparison.simulator import available_models
-    from backend.evaluation.evaluate import cloud_method_id
-    from backend.llms.registry import default_model
-
-    versions = []
-    active = {item["key"]: item for item in configured_versions()}
-    for item in available_models(include_archived=True):
-        engine, model = item["provider"], item["model"]
-        if engine == "local":
-            alias = "local-" + item["key"]
-        else:
-            alias = (engine if model == default_model(engine)
-                     else cloud_method_id(engine, model))
-        for prompt in ("V1", "V2", "V3"):
-            key = f"{alias}-{prompt.lower()}"
-            details = PROVIDERS.get(key, {})
-            if (details.get("provider") != engine
-                    or details.get("model") != model
-                    or details.get("prompt_version") != prompt):
-                continue
-            versions.append(active.get(key) or {
-                "key": key,
-                "provider": key,
-                "model": model,
-                "short": model + " · " + prompt,
-                "tint": "#fdf0ea" if engine == GEMINI else "#f0eefc",
-                "ink": "#a8451c" if engine == GEMINI else "#5541a6",
-                "approach": "Versionierter System-Prompt",
-                "prompt": "",
-            })
-    return versions
+    return configured_versions()
 
 
 def archived_comparison_metrics(mode, versions):
@@ -1243,6 +1218,7 @@ def main():
         st.title("Ticket-Klassifikator – Evaluation")
         st.info(prompt_missing)
         render_version_comparison(mode, selected_provider=provider, sources=sources)
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
 
     path, origin, run_status = result_source(
@@ -1261,6 +1237,7 @@ def main():
                 "Bitte links auf \"Evaluation neu ausführen\" klicken."
             )
         render_version_comparison(mode, selected_provider=provider, sources=sources)
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
 
     results = load_results(path)
@@ -1271,6 +1248,7 @@ def main():
     if not compatible_results(provider, results):
         st.warning("Die gespeicherte Messung gehört zu einem anderen Modell oder Prompt. Keine Kennzahlen werden dieser Auswahl zugeordnet.")
         render_version_comparison(mode, selected_provider=provider, sources=sources)
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
 
     render_header(results, provider, path, mode)
@@ -1297,6 +1275,7 @@ def main():
         render_version_comparison(mode, selected_provider=provider, sources=sources)
         st.subheader("Alle Tickets")
         st.dataframe(for_display(results), width="stretch")
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
     render_kpis(results)
     st.divider()
@@ -1313,6 +1292,8 @@ def main():
         st.dataframe(for_display(errors), width="stretch")
     else:
         st.info("Keine Fehlklassifikationen.")
+
+    render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
 
 if __name__ == "__main__":
     main()
