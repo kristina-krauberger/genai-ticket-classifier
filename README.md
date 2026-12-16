@@ -405,3 +405,13 @@ detail.
 - **Extended benchmarking:** evaluate latency, scalability and operating costs
   with larger test samples.
 - **Deployment optimization:** serve the frontend and API from a single origin.
+
+
+---
+
+## License
+
+- **Code** — [MIT](LICENSE)
+- **Evaluation data** under `results/evaluation/` — [CDLA-Sharing-1.0](LICENSES/CDLA-Sharing-1.0.txt),
+  derived from the Bitext dataset; see the
+  [data notice](results/evaluation/README.md).
