@@ -1,8 +1,45 @@
-# AI Ticket Classifier — Backend
+# GenAI Ticket Classifier for E-Commerce
 
-Python backend for an AI-assisted customer-support ticket classifier. It provides a Flask API to receive tickets, classify them with a transparent keyword-based baseline, suggest customer replies, and route uncertain cases for human review. Tickets are stored locally in SQLite, and review decisions are recorded in CSV.
+An AI-powered process automation prototype that transforms unstructured
+customer support tickets into structured business insights.
 
-The project also includes Bitext dataset download, loading, and preprocessing modules for future model training and evaluation. **The default classifier is rule-based; optional Gemini and OpenAI adapters can be enabled with server-side credentials.** The backend can run locally or as a separately configured server service; publishing frontend files alone does not start the API.
+Incoming tickets are automatically classified into nine support categories
+using large language models (LLMs), with confidence-based human review for
+uncertain classifications.
+
+The project combines business process automation, multi-model integration, and
+a reusable evaluation pipeline to make AI quality measurable and comparable.
+
+---
+
+## Project context
+
+This repository is a personal continuation of a team project completed for the
+**Generative AI Expert (IHK)** certification at IHK Akademie München und
+Oberbayern gGmbH (November–December 2026). The project was submitted, passed
+and certified.
+
+**Team:** [Kenan Ali](https://github.com/Kenan999),
+[Kristina Krauberger](https://github.com/kristina-krauberger),
+[Inna Kylivnyk](https://github.com/allis1infinity)
+
+**My contribution:**
+
+- Use case definition and business case analysis
+- Quality goals and quality assurance strategy
+- Frontend development
+- Evaluation pipeline and Streamlit dashboard
+
+The original team repository is
+[Kenan999/AI-Ticket-Classifier](https://github.com/Kenan999/AI-Ticket-Classifier).
+This repository is an independent copy — not a fork — and is maintained
+separately from the team's work.
+
+| Branch | Contents |
+|---|---|
+| `main` | My continued work on the project |
+| `Backend` | Team state at hand-in, frozen |
+| `Frontend` | Team state at hand-in, frozen |
 
 ## Dataset preparation
 
