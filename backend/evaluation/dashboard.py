@@ -44,6 +44,7 @@ from backend.evaluation.evaluate import (  # noqa: E402
     run_evaluation,
     save_results,
 )
+from backend.evaluation.ihk_figure import render_ihk_figure  # noqa: E402
 
 
 # Farben aus der geprueften Standardpalette. Reihenfolge ist fest:
@@ -1086,6 +1087,7 @@ def main():
         st.title("Ticket-Klassifikator – Evaluation")
         st.info(prompt_missing)
         render_version_comparison(mode)
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
 
     path = results_path(provider, mode, batch=st.session_state.get("batch_evaluation", True))
@@ -1097,6 +1099,7 @@ def main():
             "Bitte links auf \"Evaluation neu ausführen\" klicken."
         )
         render_version_comparison(mode)
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
 
     results = load_results(path)
@@ -1115,6 +1118,7 @@ def main():
         render_version_comparison(mode)
         st.subheader("Alle Tickets")
         st.dataframe(for_display(results), width="stretch")
+        render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
         return
     render_kpis(results)
     st.divider()
@@ -1132,6 +1136,7 @@ def main():
     else:
         st.info("Keine Fehlklassifikationen.")
 
+    render_ihk_figure(TARGET_ACCURACY, TARGET_MACRO_F1)
     render_backlog()
 
 

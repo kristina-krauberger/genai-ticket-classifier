@@ -17,6 +17,7 @@ MODEL_LIMITS = {
     ("gemini", "gemini-3.5-flash-lite"): ModelLimits(1048576, 65536),
 
     ("openai", "gpt-4.1-mini"): ModelLimits(1047576, 32768),
+    ("openai", "gpt-4.1"): ModelLimits(1047576, 32768),
 }
 
 # Evaluation may wait longer than interactive application requests.
