@@ -143,8 +143,7 @@ Qwen3-4B provides a privacy-focused local alternative without external API costs
 
 ## Getting started
 
-Requires Python 3.11 or newer. The optional local model additionally requires
-Apple Silicon.
+**Prerequisites:** Python 3.11 or newer, and an API key for Gemini or OpenAI.
 
 **1 — Install**
 
@@ -162,20 +161,10 @@ python -m pip install -r backend/requirements.txt
 cp backend/.env.example backend/.env
 ```
 
-Fill in `GEMINI_API_KEY`, `OPENAI_API_KEY`, or both. An empty key leaves that
-provider disconnected. `backend/.env` is Git-ignored — never commit it.
+Fill in `GEMINI_API_KEY`, `OPENAI_API_KEY`, or both. `backend/.env` is
+Git-ignored — never commit it.
 
-**3 — Prepare the dataset**
-
-```bash
-python backend/data/prepare_data.py
-```
-
-A one-time setup step, not something the API does per request. Downloads and
-SHA-256-verifies the pinned Bitext CSV and writes `data/processed/`. Repeated
-runs verify the source and skip unchanged output. `data/` stays outside Git.
-
-**4 — Start the services**
+**3 — Start the services**
 
 Each in its own terminal, with the virtual environment activated:
 
@@ -185,29 +174,20 @@ Each in its own terminal, with the virtual environment activated:
 | Shoply frontend | `cd frontend && python3 -m http.server 8000` | `127.0.0.1:8000` |
 | Streamlit dashboards | `python -m streamlit run backend/ui/app.py` | `127.0.0.1:8501` |
 
-The frontend is static, so any web server will do — but the backend only
-accepts ports 8000, 5173 and 8015 by default. Change that with
-`FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`.
+The backend accepts frontend ports 8000, 5173 and 8015 by default; override
+with `FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`. The Streamlit app
+has three pages: Evaluation, Observation and LLM Configuration.
 
-**Optional — run the local model**
+That is enough to classify tickets. The dataset is only needed to run the
+evaluation — see [Dataset](#dataset). Running the model locally and the UMAP
+chart are optional extras, documented in
+[docs/optional-setup.md](docs/optional-setup.md).
 
-```bash
-python -m pip install mlx-lm
-python -m backend.llms.local.runtime        # 127.0.0.1:18642
-```
+---
 
-Apple Silicon only, and deliberately not in `backend/requirements.txt`. Without
-it the cloud providers handle everything.
+## API Reference
 
-### The dataset
-
-Preparation excludes CANCEL and SUBSCRIPTION, removes template placeholders and
-deduplicates messages before splitting. Nine labels remain: 18,291 training,
-1,800 validation and 1,800 test messages, 200 per label in each evaluation
-split. All providers use the same nine labels. See
-[dataset preparation details](backend/docs/dataset_comparison.md).
-
-### API endpoints
+Base URL `http://127.0.0.1:8001`.
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -217,6 +197,28 @@ split. All providers use the same nine labels. See
 | `GET` | `/cases` | All saved tickets, newest first; an empty database returns `[]` |
 | `GET` | `/case/<ticket_id>` | One saved ticket |
 | `POST` | `/review` | Records a human decision; writes review feedback to CSV and the ticket to SQLite |
+
+---
+
+## Dataset
+
+Built from the Bitext customer support dataset. Prepare it once before running
+an evaluation:
+
+```bash
+python backend/data/prepare_data.py
+```
+
+Downloads and SHA-256-verifies the pinned source CSV, then writes
+`data/processed/`. Repeated runs verify the source and skip unchanged output.
+`data/` stays outside Git, and this is a setup step — not something the API
+does per request.
+
+Preparation excludes CANCEL and SUBSCRIPTION, removes template placeholders and
+deduplicates messages before splitting. Nine labels remain: 18,291 training,
+1,800 validation and 1,800 test messages, 200 per label in each evaluation
+split. All providers use the same nine labels. See
+[dataset preparation details](backend/docs/dataset_comparison.md).
 
 ---
 
@@ -270,6 +272,25 @@ mixed result would not be measurable.
 Generate new results after switching to the nine-label classifier so
 comparisons use the same taxonomy. See [evaluation details](backend/docs/evaluation.md)
 for the method and metrics.
+
+### Running an evaluation
+
+```bash
+# Evaluation: 45 tickets, no provider call, just checks the setup
+python -m backend.evaluation.evaluate --mode smoke
+
+# Compare prompt versions on 180 validation tickets
+python -m backend.evaluation.evaluate --provider gemini-v2 --mode validation
+
+# Acceptance test on 1,800 test tickets — 1,800 provider requests
+python -m backend.evaluation.evaluate --provider gemini-v3 --mode final
+```
+
+`--mode` is `smoke`, `validation` or `final`. `--provider` is `baseline` for
+the rule baseline, or a model with its prompt version: `gemini-v1` … `v3`,
+`openai-gpt41-v1` … `v3`, `local-qwen3-v1` … `v3`. Results land in `results/`,
+which is Git-ignored — run an evaluation once before opening the Evaluation
+page, otherwise it has nothing to show.
 
 ### Prompt versions
 
