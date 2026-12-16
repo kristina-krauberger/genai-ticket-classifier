@@ -1,0 +1,46 @@
+ticket_nr,ticket_id,text,expected,predicted,confidence,model_version,prompt_version,correct,error
+1,BT-00261,want help cancelling purchase,ORDER,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+2,BT-00638,i do not know how i can canmcel order,ORDER,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+3,BT-02184,I can't update my address,SHIPPING,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+4,BT-02300,problem updating delivery address,SHIPPING,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+5,BT-04055,wanna find the invoices from how can i do it,INVOICE,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+6,BT-04257,I try to locate my invoice #00108,INVOICE,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+7,BT-04846,need help taking a quick look at the bill #37777,INVOICE,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+8,BT-05116,i want assistance seeing ur accepted payment opotions,PAYMENT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+9,BT-05236,"I need to list the allowed payment options, can you help me?",PAYMENT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+10,BT-05865,where to check what payment payment modalities you accept?,PAYMENT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+11,BT-06114,I have to check in what situations can I request a refund,REFUND,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+12,BT-06326,can i check under which circumstances can i request a refund,REFUND,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+13,BT-07127,I want assistance filing a customer claim,FEEDBACK,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+14,BT-07283,wanna oldge a claim against ur company will uhelp me,FEEDBACK,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+15,BT-08104,check what hours I can get in touch with customer service,CONTACT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+16,BT-08224,I would like to see what hours I can call customer support,CONTACT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+17,BT-08993,I want help talking with a live agent,CONTACT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+18,BT-09233,I do not kinow how to contact a person,CONTACT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+19,BT-09509,I want assistance to talk with an assistant,CONTACT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+20,BT-10286,I am trying to find information about opening a account,ACCOUNT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+21,BT-10861,I need assistance with opening my gold account,ACCOUNT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+22,BT-12068,where can I see what methods for delivery are available?,DELIVERY,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+23,BT-12264,i need assistance checking what methods for delivery i have,DELIVERY,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+24,BT-12964,assistance to check how soon can I expect my parcel,DELIVERY,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+25,BT-13247,assistance to see how soon can I expect my shipment,DELIVERY,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+26,BT-13549,what do I need to do to see when will my parcel arrive?,DELIVERY,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+27,BT-15243,I don't know what to do to download the invoice #85632,INVOICE,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+28,BT-15539,I need assistance to download the bill #00108,INVOICE,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+29,BT-16154,can ya help me requesting a rebate of my money,REFUND,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+30,BT-16602,could you help me receiving a rebate of money?,REFUND,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+31,BT-18188,how could I inform of payment errors?,PAYMENT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+32,BT-18457,"I cannot make a payment, how could I report bloody problems?",PAYMENT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+33,BT-18993,i want assistance acquiring a few of ur article,ORDER,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+34,BT-19478,how can i earn several of urarticle,ORDER,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+35,BT-20102,is it possible to restore my user PIN?,ACCOUNT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+36,BT-20799,where to retrievethe pwd of my account?,ACCOUNT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+37,BT-21653,where can I report issues with goddamn sign-up?,ACCOUNT,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+38,BT-21939,do you have a method to submit a review for your services?,FEEDBACK,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+39,BT-22230,I call to leave a review,FEEDBACK,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+40,BT-22491,want assistance leaving my feedback about ur services,FEEDBACK,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+41,BT-22978,I do not know how to submit the new shipping address,SHIPPING,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+42,BT-23215,I try tosubmit my secondary delivery address,SHIPPING,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+43,BT-23416,why I cannot set up the delivery address valid,SHIPPING,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+44,BT-24967,locate order,ORDER,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted
+45,BT-25980,I exxpect a rebate of,REFUND,[FEHLER],0.0,gemini:gemini-3.5-flash-lite:batch-v1,V3,False,gemini temporary error (HTTP 503); retries exhausted

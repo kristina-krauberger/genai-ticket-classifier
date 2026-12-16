@@ -166,7 +166,14 @@ Git-ignored — never commit it.
 
 **3 — Start the services**
 
-Each in its own terminal, with the virtual environment activated:
+```bash
+./start.sh
+```
+
+Starts all three services, prints their URLs and stops them all again on
+Ctrl+C. macOS and Linux. It installs nothing and never writes to your `.env`.
+
+Or start them manually, each in its own terminal:
 
 | Service | Command | URL |
 |---|---|---|
@@ -174,12 +181,13 @@ Each in its own terminal, with the virtual environment activated:
 | Shoply frontend | `cd frontend && python3 -m http.server 8000` | `127.0.0.1:8000` |
 | Streamlit dashboards | `python -m streamlit run backend/ui/app.py` | `127.0.0.1:8501` |
 
-The backend accepts frontend ports 8000, 5173 and 8015 by default; override
-with `FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`. The Streamlit app
-has three pages: Evaluation, Observation and LLM Configuration.
+The frontend serves both the customer chat and the support dashboard. The
+backend accepts frontend ports 8000, 5173 and 8015 by default; override with
+`FRONTEND_ORIGINS`, the API port with `BACKEND_PORT`. The Streamlit app has
+three pages: Evaluation, Observation and LLM Configuration.
 
 That is enough to classify tickets. The dataset is only needed to run the
-evaluation — see [Dataset](#dataset). Running the model locally and the UMAP
+evaluation — see [Dataset](#dataset--data-preparation). Running the model locally and the UMAP
 chart are optional extras, documented in
 [docs/optional-setup.md](docs/optional-setup.md).
 
@@ -200,97 +208,83 @@ Base URL `http://127.0.0.1:8001`.
 
 ---
 
-## Dataset
+## Dataset & Data Preparation
 
-Built from the Bitext customer support dataset. Prepare it once before running
-an evaluation:
+Based on the [Bitext customer support
+dataset](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset)
+from Hugging Face.
+
+**Preprocessing:**
+
+- Removal of irrelevant categories (CANCEL and SUBSCRIPTION)
+- Removal of template placeholders and duplicate messages
+- Preservation of original wording and linguistic variations
+- Separation into independent data splits
+
+| Dataset | Samples |
+|---|---:|
+| Training split | 18,291 |
+| Validation split | 1,800 |
+| Test split | 1,800 |
+| **Total** | **21,891** |
+
+The validation and test sets contain 200 samples per category. No model
+fine-tuning was performed.
+
+**Prepare the dataset before running an evaluation:**
 
 ```bash
 python backend/data/prepare_data.py
 ```
 
-Downloads and SHA-256-verifies the pinned source CSV, then writes
-`data/processed/`. Repeated runs verify the source and skip unchanged output.
-`data/` stays outside Git, and this is a setup step — not something the API
-does per request.
-
-Preparation excludes CANCEL and SUBSCRIPTION, removes template placeholders and
-deduplicates messages before splitting. Nine labels remain: 18,291 training,
-1,800 validation and 1,800 test messages, 200 per label in each evaluation
-split. All providers use the same nine labels. See
+The download is SHA-256-verified against a pinned source, and `data/` stays
+outside Git. See
 [dataset preparation details](backend/docs/dataset_comparison.md).
+
+**Licensing.** The dataset is published by Bitext under
+[CDLA-Sharing-1.0](LICENSES/CDLA-Sharing-1.0.txt). The raw dataset is not part
+of this repository; it is downloaded at setup. The evaluation results under
+`results/evaluation/` do contain modified ticket text, so they are published
+under that same licence — see their
+[data notice](results/evaluation/README.md). The application code in this
+repository is licensed separately.
 
 ---
 
 ## Evaluation
 
-`backend/evaluation/` measures the classifier against the prepared Bitext splits. It
-imports the backend directly — no API, database or frontend — and never
-modifies backend files or the dataset. Run `python backend/data/prepare_data.py`
+`backend/evaluation/` measures the classifier against the prepared Bitext
+splits. It imports the backend directly — no API, database or frontend — and
+never modifies backend files or the dataset. Prepare the [Dataset](#dataset--data-preparation)
 first; the evaluation reads `data/processed/` and nothing else.
 
-The **dataset labels are the ground truth**. Predictions use the exact
-Bitext labels. Existing cases keep their saved categories, and legacy labels
-without an exact match have no dataset label. Correct a legacy case to one
-of the nine labels when submitting a new human review.
-
-Three modes, each drawing a fixed sample with `random_state=42`, so every run
-and every machine measures exactly the same tickets:
+The dataset labels are the ground truth. Three modes, each drawing a fixed
+sample with seed 42, so every run on every machine measures the same tickets:
 
 | Mode | Source | Sample | Purpose |
 |---|---|---|---|
-| `smoke` | `validation.csv` | 5 per label | does the measurement run? |
-| `validation` | `validation.csv` | 20 per label | compare prompts |
-| `final` | `test.csv` | all (200 per label) | independent acceptance |
+| `smoke` | `validation.csv` | 45 (5 per label) | does the measurement run at all? |
+| `validation` | `validation.csv` | 180 (20 per label) | compare prompt versions |
+| `final` | `test.csv` | 1,800 (200 per label) | independent acceptance test |
 
 ```bash
-python -m backend.evaluation.evaluate                     # smoke, rule baseline
-python -m backend.evaluation.evaluate --mode validation
-python -m backend.evaluation.evaluate --mode final
-python -m backend.evaluation.evaluate --provider gemini-v1 --mode validation
-python -m backend.evaluation.evaluate --provider openai-v1 --mode validation
-(cd backend && python -m streamlit run evaluation/dashboard.py)   # 127.0.0.1:8501
-```
-
-Gemini and OpenAI reuse their backend adapters and the shared system prompts
-in `backend/llms/prompts.py`. V1 uses identical instructions for Gemini and OpenAI.
-V2 and V3 are empty placeholders for future prompts; selecting either raises a
-not-configured error before any provider call. The dashboard shows a prompt-entry
-message and disables execution for those empty versions.
-V1 and local rules can still use Smoke, Validation, and Final. Select a version with
-`--provider gemini-v1` through `gemini-v3`, or `openai-v1` through `openai-v3`.
-Set the matching `GEMINI_API_KEY` or `OPENAI_API_KEY` in the process environment
-or `backend/.env`. A final run makes 1,800 requests to the selected provider.
-
-Each combination of mode, provider, and prompt version writes its own CSV,
-including the version used. The rules still write `results/evaluation/01_smoke_v0.csv`. Those are runtime artefacts, are
-git-ignored and must not be committed, so run the evaluation once yourself
-before opening the dashboard. A provider call that fails is recorded as an error
-and counted as wrong; it does **not** fall back to the rule baseline, because a
-mixed result would not be measurable.
-
-Generate new results after switching to the nine-label classifier so
-comparisons use the same taxonomy. See [evaluation details](backend/docs/evaluation.md)
-for the method and metrics.
-
-### Running an evaluation
-
-```bash
-# Evaluation: 45 tickets, no provider call, just checks the setup
 python -m backend.evaluation.evaluate --mode smoke
-
-# Compare prompt versions on 180 validation tickets
 python -m backend.evaluation.evaluate --provider gemini-v2 --mode validation
-
-# Acceptance test on 1,800 test tickets — 1,800 provider requests
 python -m backend.evaluation.evaluate --provider gemini-v3 --mode final
 ```
 
-`--mode` is `smoke`, `validation` or `final`. `--provider` is `baseline` for
-the rule baseline, or a model with its prompt version: `gemini-v1` … `v3`,
-`openai-gpt41-v1` … `v3`, `local-qwen3-v1` … `v3`. Results land in `results/`,
-which is Git-ignored — run an evaluation once before opening the Evaluation
-page, otherwise it has nothing to show.
+`--provider` is `baseline` for the rule baseline, or a model with its prompt
+version: `gemini-v1` … `v3`, `openai-gpt41-v1` … `v3`, `local-qwen3-v1` … `v3`.
+The matching `GEMINI_API_KEY` or `OPENAI_API_KEY` has to be set. A `final` run
+makes 1,800 requests to the selected provider.
+
+Every combination of mode, provider and version writes its own CSV to
+`results/`, which is Git-ignored — run an evaluation once before opening the
+Evaluation page, or it has nothing to show. A failed provider call is recorded
+as an error and counted as wrong. It never falls back to the rule baseline,
+because a mixed result would not be measurable.
+
+See [evaluation details](backend/docs/evaluation.md) for the method and metrics.
 
 ### Prompt versions
 

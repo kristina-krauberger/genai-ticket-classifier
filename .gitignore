@@ -8,7 +8,17 @@ data/
 
 *.py[cod]
 .pytest_cache/
-results/
+# Runtime artefacts stay private: databases, review feedback, observation logs.
+# The exception is the evaluation CSVs, which are Enhanced Data published under
+# CDLA-Sharing-1.0 — see LICENSES/ and results/evaluation/README.md.
+results/*
+!results/evaluation/
+results/evaluation/*
+!results/evaluation/*.csv
+!results/evaluation/README.md
+
+*.sqlite
+*.sqlite3
 
 # Editor-Einstellungen (persoenlich, nicht ins Team-Repo)
 .idea/
@@ -27,3 +37,6 @@ private.md
 
 # Local UI scratch/backup files, never publish to Git.
 backend/ui/*.backup-*
+
+# Logs written by start.sh
+.run/
