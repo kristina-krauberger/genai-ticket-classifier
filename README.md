@@ -253,13 +253,12 @@ repository is licensed separately.
 
 ## Evaluation
 
-`backend/evaluation/` measures the classifier against the prepared Bitext
-splits. It imports the backend directly — no API, database or frontend — and
-never modifies backend files or the dataset. Prepare the [Dataset](#dataset--data-preparation)
-first; the evaluation reads `data/processed/` and nothing else.
+A reusable pipeline that measures the classifier against the dataset labels as
+ground truth. It imports the backend directly — no API, database or frontend —
+and never modifies backend files or the dataset.
 
-The dataset labels are the ground truth. Three modes, each drawing a fixed
-sample with seed 42, so every run on every machine measures the same tickets:
+Three modes, each drawing a fixed sample with seed 42, so every run on every
+machine measures the same tickets:
 
 | Mode | Source | Sample | Purpose |
 |---|---|---|---|
@@ -278,18 +277,15 @@ version: `gemini-v1` … `v3`, `openai-gpt41-v1` … `v3`, `local-qwen3-v1` … 
 The matching `GEMINI_API_KEY` or `OPENAI_API_KEY` has to be set. A `final` run
 makes 1,800 requests to the selected provider.
 
-Every combination of mode, provider and version writes its own CSV to
-`results/`, which is Git-ignored — run an evaluation once before opening the
-Evaluation page, or it has nothing to show. A failed provider call is recorded
-as an error and counted as wrong. It never falls back to the rule baseline,
-because a mixed result would not be measurable.
-
-See [evaluation details](backend/docs/evaluation.md) for the method and metrics.
+**The results of the runs below are part of this repository**, so the
+Evaluation dashboard has data to show right after cloning — no new API calls
+needed. They are in `results/evaluation/`, under the dataset licence; see the
+[data notice](results/evaluation/README.md). Databases, review feedback and
+observation logs stay out of Git, and new runs overwrite nothing you need.
 
 ### Prompt versions
 
-Each model was measured against three prompt versions on the 180-ticket
-validation set. Accuracy:
+Accuracy per model on the 180-ticket validation set:
 
 | | V1 | V2 | V3 |
 |---|---|---|---|
@@ -297,62 +293,41 @@ validation set. Accuracy:
 | GPT-4.1 | 88.33 % | 99.44 % | 98.89 % |
 | Qwen3-4B | 82.78 % | 90.56 % | 88.89 % |
 
-- **V1** states the task, the nine labels and the JSON output format, with the
-  shared category descriptions.
-- **V2** keeps the same instruction text but replaces the category descriptions
-  with definitions written against the wording of the dataset.
-- **V3** restructures the instructions into sections — labels, rules, output,
-  confidence — and defines explicit confidence bands. It uses the same category
-  definitions as V2.
+- **V1** — task, the nine labels and the JSON output format, with the shared
+  category descriptions.
+- **V2** — same instructions, but category definitions written against the
+  actual wording of the dataset.
+- **V3** — same definitions, restructured into sections and extended with
+  explicit confidence bands.
 
-**V2 delivers the largest improvement for all three models**, between 5 and 11
-percentage points. The gain comes entirely from the sharper label definitions,
-since V1 and V2 share the same instruction text.
+**The sharper category definitions produced the entire gain**: V2 improves every
+model by 5 to 11 percentage points, with instruction text identical to V1. V3
+does not improve validation accuracy further — it was chosen for the acceptance
+test because its confidence bands line up with the human review threshold.
 
-V3 introduces a more structured prompt and an explicit confidence scale, but
-does not improve validation accuracy over V2. It was still chosen for the
-acceptance test because the confidence bands match the human review threshold.
+![Two charts. Left: accuracy and macro-F1 of Gemini, GPT-4.1 and Qwen3-4B across prompt versions V1, V2 and V3 on 180 validation tickets, with every model rising sharply from V1 to V2. Right: accuracy and macro-F1 per model on the 1,800-ticket acceptance test against the target lines of 0.90 accuracy and 0.85 macro-F1, all three models above both targets](docs/images/evaluation-results.png)
+
+*Prompt optimization across three LLMs (180 validation tickets) and final
+classification performance against defined quality targets (1,800 independent
+test tickets).*
+
+See [evaluation details](backend/docs/evaluation.md) for the method and metrics.
+
+---
 
 ## Tests
 
-Run isolated tests with `python3 -m unittest discover -s backend/tests -v`.
-Cases are stored in `results/cases.sqlite` and review feedback in
-`results/reviews.csv` by default; these runtime files must not be committed.
-By default classification uses the keyword baseline. Set `LLM_PROVIDER=gemini`
-or `LLM_PROVIDER=openai` in the backend process environment to use a cloud
-provider. Gemini reads `GEMINI_API_KEY` and `GEMINI_MODEL` (default
-`gemini-3.1-flash-lite`); OpenAI reads `OPENAI_API_KEY` and `OPENAI_MODEL`
-(default `gpt-4.1-mini`). Deployment supplies these settings at runtime;
-keep real keys out of source control and the frontend. OpenAI's key is read
-only from the process environment. See
-[optional LLM integration](backend/docs/llm_integration.md) for additional Gemini settings.
-When `provider` is omitted, the deployment default and existing local fallback
-behavior are retained. An explicit provider applies only to that request: it
-never changes other users' selections or the server environment. Explicit cloud
-selection returns HTTP 503 (`provider_not_configured`) when the key is missing,
-or HTTP 502 (`provider_unavailable`) if the call fails; no case is saved and no
-other provider is substituted. Invalid selections return HTTP 400.
-Successful cases include `requested_provider`, actual `provider`, `fallback_used`
-and `model_version`; these fields are persisted. Older stored cases may lack the
-new fields. `baseline` means local keyword rules, not a local LLM.
+242 automated tests covering API endpoints, input and output validation, human
+review, model fallback and the evaluation pipeline.
 
-For a future frontend selector, fetch `GET /providers`, display the labels, and
-send the selected ID in each `POST /classify`. `configured` only indicates that
-a key is present, not that it is valid or the service is reachable. Keep API keys
-and model settings on the server. Only `text` and optional `provider` are
-accepted in classification requests; other fields return HTTP 400
-(`unsupported_fields`). The deployment owner controls model names, credentials,
-timeout and categories through the server environment. There is no API to change
-these settings or prompts. See the [model and prompt reference](backend/docs/llm_integration.md).
-This contract is implemented only in the
-backend development copy: frontend controls and deployment gateway routing for
-`/providers` still need separate integration before public use.
-The automated tests simulate cloud responses and do not validate live API access.
-The `Backend` branch is for development; push, open a PR, test/review and merge
-into `main` for the existing deployment workflow. This checkout is not live.
+```bash
+python -m unittest discover -s backend/tests -v
+```
 
-The evaluation dashboard shows the rule baseline and explicit Gemini/OpenAI
-V1–V3 entries. The duplicate Gemini Standard option is omitted.
+Seven tests require additional setup and do not pass on a fresh checkout. See
+the [test documentation](docs/tests.md) for details.
+
+---
 
 ## Shoply frontend
 
