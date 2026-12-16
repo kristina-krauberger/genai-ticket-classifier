@@ -1,8 +1,128 @@
-# AI Ticket Classifier — Backend
+# GenAI Ticket Classifier for E-Commerce
 
-Python backend for an AI-assisted customer-support ticket classifier. It provides a Flask API to receive tickets, classify them with a transparent keyword-based baseline, suggest customer replies, and route uncertain cases for human review. Tickets are stored locally in SQLite, and review decisions are recorded in CSV.
+An AI-powered process automation prototype that classifies customer support
+tickets into nine categories, reducing manual effort and turning unstructured
+messages into structured business insights.
 
-The project also includes Bitext dataset download, loading, and preprocessing modules for future model training and evaluation. **The default classifier is rule-based; optional Gemini and OpenAI adapters can be enabled with server-side credentials.** The backend can run locally or as a separately configured server service; publishing frontend files alone does not start the API.
+The system combines cloud-based and local LLMs, confidence-based human review,
+an automated evaluation pipeline, and observability dashboards to compare
+classification quality, response time, and operating cost.
+
+**Project highlights:**
+
+- **99.78 % accuracy** and **99.78 % macro-F1** on the 1,800-ticket acceptance
+  test set — Gemini 3.5 Flash-Lite, prompt version V3
+- Three LLMs compared across quality, response time and cost: one cloud model
+  each from Google and OpenAI, plus a locally hosted model
+- **Estimated annual API cost of about $7** for 36,000 classifications with
+  Gemini 3.5 Flash-Lite, based on measured token usage (536 input and 15 output
+  tokens per ticket) and published list prices; the local model incurs no API
+  cost. API cost only — infrastructure, review effort and maintenance are not
+  included.
+- **Around 300 hours of manual ticket classification per year** addressed,
+  assuming 3,000 tickets per month at 30 seconds per classification. This covers
+  the classification step alone, not answering or resolving the ticket, and not
+  the remaining human review.
+
+![Shoply prototype with the customer chat on the left and the support dashboard with classified tickets and the human review queue on the right](docs/images/ticket-classifier-dashboard.png)
+
+*The Shoply prototype. Left: a customer submits a ticket and immediately sees
+the assigned category and confidence. Right: the support dashboard lists
+classified tickets and the human review queue, where an agent approves or
+changes the suggested category.*
+
+---
+
+## Project context
+
+This repository is a personal continuation of a team project completed for the
+**Generative AI Expert (IHK)** certification at IHK Akademie München und
+Oberbayern gGmbH (November–December 2026). The project was submitted, passed
+and certified.
+
+**Team:** 
+[Kenan Ali](https://github.com/Kenan999),
+[Kristina Krauberger](https://github.com/kristina-krauberger),
+[Inna Kylivnyk](https://github.com/allis1infinity)
+
+**My contribution:**
+
+- Use case definition and business case analysis
+- Quality goals and quality assurance strategy
+- Frontend development
+- Evaluation pipeline and Streamlit dashboard
+
+The original team repository is
+[Kenan999/AI-Ticket-Classifier](https://github.com/Kenan999/AI-Ticket-Classifier).
+This repository is an independent copy — not a fork — and is maintained
+separately from the team's work.
+
+| Branch | Contents |
+|---|---|
+| `main` | Active development: the team's final state plus my evaluation figure |
+| `archive/ihk-abgabe` | My state at hand-in, kept unchanged |
+| `Backend` | Team snapshot, frozen |
+| `Frontend` | Team snapshot, frozen |
+
+---
+
+## How It Works
+
+```text
+Customer ticket
+      │
+      ▼
+Input validation ─────── Non-empty text, max. 4,000 characters
+      │
+      ▼
+Model priority chain ─── Configurable order of registered models;
+      │                  skips uninstalled, unconfigured or failing ones
+      ▼
+LLM classification ───── Versioned prompt + nine allowed labels
+      │
+      ▼
+Output validation ────── Label must be one of the nine,
+      │                  confidence must be a number between 0 and 1
+      ▼
+      ├─ ≥ 0.75 ──────── Classified automatically
+      ├─ < 0.75 ──────── Queued for human review
+      └─ no model ────── Queued for human review, no category assigned
+      │
+      ▼
+SQLite case store ────── Persisted with the reviewer's decision
+```
+
+### Support Categories
+
+| | | |
+|---|---|---|
+| ACCOUNT | ORDER | INVOICE |
+| CONTACT | PAYMENT | FEEDBACK |
+| REFUND | DELIVERY | SHIPPING |
+
+### Key Design Decisions
+
+- **Context-based classification:** The original ticket wording reaches the
+  model unchanged — no stemming, lowercasing or stop-word removal.
+- **Prompt injection mitigation:** The system prompt declares the ticket to be
+  untrusted data and instructs the model to ignore any instructions embedded in
+  it. This reduces the risk but does not guarantee protection.
+- **Validated model output:** An unknown label or a malformed confidence value
+  is rejected rather than stored.
+- **Reduced output variability:** All three providers run at `temperature = 0`.
+- **Human-in-the-loop:** A confidence threshold, configurable at runtime and
+  defaulting to `0.75`, routes uncertain tickets to manual review.
+- **Model fallback:** A saved priority chain moves to the next registered model
+  when one is uninstalled, unconfigured or failing. An explicitly requested
+  model never falls back.
+- **Graceful failure handling:** If every model in the chain is exhausted, the
+  ticket is stored for human review with no category, confidence or suggested
+  reply. No result is invented.
+
+The confidence score is the model's self-assessment, not a calibrated
+probability of correctness.
+
+---
 
 ## Dataset preparation
 

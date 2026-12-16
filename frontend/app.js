@@ -245,8 +245,8 @@ function createTicketCard(ticket) {
   return card;
 }
 
-// Approve = category is right. Correct = category is wrong: a dropdown opens and
-// choosing a category sends the correction.
+// Approve = category is right. Change category = category is wrong: a dropdown
+// opens and choosing a category sends the correction.
 function createReviewActions(ticket) {
   const actions = document.createElement("div");
   actions.className = "review-actions";
@@ -262,7 +262,7 @@ function createReviewActions(ticket) {
   const correct = document.createElement("button");
   correct.type = "button";
   correct.className = "review-btn review-btn-secondary";
-  correct.textContent = noModelPrediction ? "Classify manually" : "Correct";
+  correct.textContent = noModelPrediction ? "Classify manually" : "Change category";
 
   const select = document.createElement("select");
   select.className = "review-select";
