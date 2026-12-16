@@ -251,7 +251,7 @@ of this repository; it is downloaded at setup. The evaluation results under
 `results/evaluation/` do contain modified ticket text, so they are published
 under that same licence — see their
 [data notice](results/evaluation/README.md). The application code in this
-repository is licensed separately.
+repository is not covered by that licence; see [License](#license).
 
 ---
 
@@ -411,7 +411,10 @@ detail.
 
 ## License
 
-- **Code** — [MIT](LICENSE)
-- **Evaluation data** under `results/evaluation/` — [CDLA-Sharing-1.0](LICENSES/CDLA-Sharing-1.0.txt),
-  derived from the Bitext dataset; see the
-  [data notice](results/evaluation/README.md).
+**Code:** All rights reserved. No permission is granted to modify,
+redistribute or commercially use the source code without prior written consent
+from the respective copyright holders.
+
+**Evaluation data** under `results/evaluation/` —
+[CDLA-Sharing-1.0](LICENSES/CDLA-Sharing-1.0.txt), derived from the Bitext
+dataset; see the [data notice](results/evaluation/README.md).
