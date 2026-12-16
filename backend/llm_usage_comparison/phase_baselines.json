@@ -1,5 +1,5 @@
 {
- "generated_from": "/Users/kenanali/Desktop/phase-load-analysis",
+ "generated_from": "phase-load-analysis (local app, outside this repository)",
  "generated_at_berlin": "2026-11-28 04:52",
  "note": "Snapshot of build_models() from the Desktop phase-load-analysis app (measured V3 Final 1800 baselines; Gemini 3.5 = measured 27 Nov rerun). Phase values are projected from these by ratio math.",
  "ref_max_tokens": 256,

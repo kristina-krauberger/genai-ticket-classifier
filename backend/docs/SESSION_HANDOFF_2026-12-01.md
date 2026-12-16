@@ -4,7 +4,7 @@
 
 ## 1. Repositories, scope, and current Git state
 
-- **MacBook:** `MacBookPro` (Apple M1 Pro, 16 GB RAM). Primary repository: `/Users/kenanali/Documents/GitHub/AI-Ticket-Classifier`.
+- **MacBook:** `MacBookPro` (Apple M1 Pro, 16 GB RAM). Primary repository: a local checkout of `AI-Ticket-Classifier`.
 - **Branch:** `main`. Feature commit **`e07ba407bca7390392465b80b8d1a78536aec18c`** (`feat: add controlled LLM fallback testing and observation tracking`), authored Dec 1, 2026. Fifteen implementation, UI, test and manual-test-guide files in that commit. Previous base: `4fb52bc`.
 - That feature commit was **local only, not pushed** at the time of the session. `origin/main` pointed to `4fb52bc`. The working tree was clean immediately after the feature commit. This handoff is a subsequent documentation-only addition.
 - Do **not** copy data between separate worktrees or treat the test data in an integration worktree as tracked data in `main`.
@@ -58,7 +58,7 @@ Interpretation:
 ### B. LLM Configuration — actual single-ticket operational concurrency
 
 Original **real** operational database:
-`/Users/kenanali/Documents/GitHub/AI-Ticket-Classifier-Integration-Local-20261127/results/llm_configuration_results/concurrency_benchmarks.sqlite3`
+`AI-Ticket-Classifier-Integration-Local-20261127/results/llm_configuration_results/concurrency_benchmarks.sqlite3` (a separate local checkout)
 
 The `operational_load_runs` table contains **12 rows in 4 runs**, including an additional Qwen run on Nov 28 with changed inference settings. For the **baseline Nov 27** runs, each model received **1 + 2 + 3 = 6 independent synthetic single-ticket calls** (one run each at concurrency 1/2/3), **not** six repetitions at each level, and **not** a 1,800-ticket Evaluation.
 

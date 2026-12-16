@@ -2,7 +2,7 @@
 
 Status: verification evidence complete.
 
-The local Mac preview runs from /Users/kenanali/Documents/GitHub/AI-Ticket-Classifier-Local-Comparison on branch codex/local-model-comparison. These changes have not been committed, pushed, or deployed to the Linux server.
+The local Mac preview runs from a local checkout of `AI-Ticket-Classifier-Local-Comparison` on branch codex/local-model-comparison. These changes have not been committed, pushed, or deployed to the Linux server.
 
 ## Changes verified
 
