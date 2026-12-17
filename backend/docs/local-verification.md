@@ -2,7 +2,9 @@
 
 Status: verification evidence complete.
 
-The local Mac preview runs from a local checkout of `AI-Ticket-Classifier-Local-Comparison` on branch codex/local-model-comparison. These changes have not been committed, pushed, or deployed to the Linux server.
+A historical record of a one-off verification run on a Mac, kept for traceability. The work it describes has since been merged into `main`.
+The numbers below are the state of 24 November 2026 and were not updated afterwards — the test suite has grown since then; see
+[`docs/tests.md`](../../docs/tests.md) for the current count.
 
 ## Changes verified
 
@@ -76,19 +78,15 @@ The existing local single-classification adapter appends its own ORDER/DELIVERY 
 
 ## Evidence
 
-- [Read-only Evaluation and Observation viewer on this Mac](http://127.0.0.1:8520) — isolated snapshots of 279 requests, including 79 failed attempts, across six models and 36 evaluation result files.
-- [Full automated suite](../../results/verification-suite/REPORT.md)
-- [Initial live application probe](../../results/verification-all-models/features.json)
-- [Live application rerun](../../results/verification-all-models-recheck/features.json)
-- [Independent response-quality review](../../results/verification-all-models-recheck/quality-review.md)
-- [Gemini routing usage/cost recheck](../../results/verification-all-models-recheck/gemini-metrics-recheck.json)
-- [Chromium browser report](../../results/verification-ui/report.md)
-- [WebKit browser report](../../results/verification-ui/webkit/report.md)
-- [Observation UI report](../../results/verification-ui/observation-ui-report.md)
-- [Classification retry browser report](../../results/verification-classification-retry/report.md)
-- [Classification retry WebKit report](../../results/verification-classification-retry/webkit/report.md)
-- [Existing conversation diagnosis and Safari verification](../../results/verification-last-conversation.json)
-- [Customer chat HTTP report](../../results/verification-chat-http/report.md)
-- [Live evaluation report](../../results/verification-evaluation/20261124T100905Z/report.md)
+The evidence for this run — the automated suite report, the live
+application probes, the Chromium, WebKit and Observation UI reports, the
+response-quality review and the live evaluation report — was written to
+`results/verification-*/` on the Mac that produced it. Those folders are
+runtime artefacts: they are excluded from Git and are not part of this
+repository, so the original links are no longer reachable. Only the published
+evaluation CSVs under [`results/evaluation/`](../../results/evaluation/) are
+tracked.
+
+Still in the repository:
+
 - [Model choice documentation: 25 reasons](local-model-comparison.md)
-- [Exact new conversational instructions](conversation-layer-prompts.md)

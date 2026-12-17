@@ -1,38 +1,48 @@
 # Backend layout and development workflow
 
-Moved out of the main README. Parts of this predate later refactors —
-check the code before relying on a path.
+Moved out of the main README and checked against the code on
+2026-12-17.
 
 ## LLM module layout
 
-`backend/llms/` contains `gemini.py`, `openai.py`, shared `prompts.py` and
-`retry.py`. Both the API and evaluation import these modules. The keyword
-baseline remains in `backend/keyword_classifier.py`.
+`backend/llms/` holds one package per provider — `gemini/`, `openai/` and
+`local/` — plus the shared `prompts.py`, `retry.py`, `registry.py` and the
+priority chain in `classification_priority.py`. Both the API and the
+evaluation import these modules. The keyword baseline lives in
+`backend/evaluation/baseline.py` (`MODEL_VERSION = "keyword-baseline-v2-nine-labels"`);
+the nine category definitions live in `backend/core/categories.py`.
 
 ## Backend workspace
 
-Backend owns `requirements.txt`, `tests/`, `evaluation/`, `docs/`, and
-`.streamlit/`. Data and generated results remain at the repository root.
-From the repository root, install with `python -m pip install -r backend/requirements.txt`
-and test with `python -m unittest discover -s backend/tests -v`.
-Start the dashboard with `cd backend` then
-`python -m streamlit run evaluation/dashboard.py` so Streamlit loads the backend
-configuration. The dashboard locates the repository and data independently of the working directory.
+The backend owns `requirements.txt`, `tests/`, `evaluation/`, `docs/` and
+`.streamlit/`. Data and generated results stay at the repository root.
+From the repository root:
+
+| Task | Command |
+|---|---|
+| Install | `python -m pip install -r backend/requirements.txt` |
+| Tests | `python -m unittest discover -s backend/tests -v` |
+| Streamlit | `python -m streamlit run backend/ui/app.py` |
+| All services | `./start.sh` |
+
+`backend/evaluation/dashboard.py` and `backend/app.py` are compatibility
+shims that forward to `backend.ui.evaluation` and `backend.api.app`.
 
 ## Development workflow
 
-Develop and test backend changes on a working branch, keep this root README
-up to date, and open a pull request for review. This is the shared setup and
-operation guide for the backend; detailed topic documentation lives in
-`backend/docs/`. The API and evaluation dashboard run as separate services.
+Develop and test on a working branch, keep the root README up to date, and
+open a pull request for review. Detailed topic documentation lives in
+`backend/docs/`. The API, the static frontend and the Streamlit dashboard
+run as three separate services.
 
 ## Data modules
 
-`backend/data/` groups download, CSV loading, preprocessing and setup orchestration.
-The loader reads raw or processed CSV files and returns `ticket_id`, `text`, and
-`label`; it does not download data. Runtime datasets remain under root `data/`.
+`backend/data/` groups download, CSV loading, preprocessing and setup
+orchestration. The loader reads raw or processed CSV files and returns
+`ticket_id`, `text` and `label`; it does not download data. Runtime datasets
+stay under the root `data/`.
 
-Ticket review and storage live in `backend/tickets/`. Manual checks live in
-`backend/scripts/`. The API-key environment reader lives in `backend/llms/config.py`;
-keys themselves are never stored in source. `backend/app.py` remains the API entry
-point, and `backend/keyword_classifier.py` contains the keyword baseline and category definitions.
+Ticket review and storage live in `backend/tickets/` and `backend/storage/`.
+Manual checks live in `backend/scripts/`. API keys are read from the
+environment in `backend/environment_config.py` and in each provider's
+`config.py`; keys themselves are never stored in source.
