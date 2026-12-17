@@ -37,6 +37,32 @@
     scroll.scrollTop = scroll.scrollHeight;
   }
 
+  // Typing an example instead of pasting it reads much better in a screen
+  // recording. Clicking another example interrupts the running animation.
+  const TYPE_SPEED_MS = 28;
+  const TYPE_PAUSE_MS = 180;
+  let typingTimer = null;
+
+  function typeInto(field, text, onStep) {
+    clearTimeout(typingTimer);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      field.value = text;
+      if (onStep) onStep();
+      return;
+    }
+    field.value = '';
+    let index = 0;
+    const step = () => {
+      field.value = text.slice(0, ++index);
+      if (onStep) onStep();
+      if (index >= text.length) return;
+      // A short rest after punctuation keeps the rhythm from feeling robotic.
+      const pause = '.,!?'.includes(text[index - 1]) ? TYPE_PAUSE_MS : TYPE_SPEED_MS;
+      typingTimer = setTimeout(step, pause);
+    };
+    step();
+  }
+
   // Nine category examples plus the historical Human Review suggestion. Click only inserts text.
   const exampleButtons = document.getElementById('chat-example-buttons');
   const examples = [
@@ -59,9 +85,8 @@
     button.title = text;
     button.addEventListener('click', () => {
       composer.hidden = false;
-      input.value = text;
-      fitInput();
       input.focus();
+      typeInto(input, text, fitInput);
     });
     exampleButtons.append(button);
   });
