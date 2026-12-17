@@ -83,11 +83,11 @@ SQLite case store ────── Persisted with the reviewer's decision
 
 ### Support Categories
 
-| | | |
-|---|---|---|
-| ACCOUNT | ORDER | INVOICE |
-| CONTACT | PAYMENT | FEEDBACK |
-| REFUND | DELIVERY | SHIPPING |
+![Nine cards, one per support category, each with an icon and an example customer request: ACCOUNT — How can I reset my password? CONTACT — Can I speak to an agent? DELIVERY — How long will delivery take? FEEDBACK — Where can I leave a review? INVOICE — Can I get a copy of my invoice? ORDER — Where is my order? PAYMENT — Why was my payment declined? REFUND — When will I get my money back? SHIPPING — Can I change my delivery address? The DELIVERY, ORDER and SHIPPING cards are framed to mark them as the overlapping group](docs/images/support-categories.png)
+
+*The nine support categories with example customer requests. Delivery, Order
+and Shipping are highlighted because their semantic overlap required
+particularly precise category definitions.*
 
 ### Key Design Decisions
 
