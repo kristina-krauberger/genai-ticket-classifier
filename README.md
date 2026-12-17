@@ -21,6 +21,18 @@ the assigned category and confidence. Right: the support dashboard lists
 classified tickets and the human review queue, where an agent approves or
 changes the suggested category.*
 
+## Contents
+
+| Project Overview | Technical Reference |
+|---|---|
+| [Project context](#project-context) | [Getting started](#getting-started) |
+| [How It Works](#how-it-works) | [API Reference](#api-reference) |
+| [Models Compared](#models-compared) | [Dataset & Data Preparation](#dataset--data-preparation) |
+| [Evaluation](#evaluation) | [Tech Stack](#tech-stack) |
+| [Tests](#tests) | [Core Project Structure](#core-project-structure) |
+| [Observability & Monitoring](#observability--monitoring) | [Roadmap](#roadmap) |
+| | [License](#license) |
+
 ---
 
 ## Project context
